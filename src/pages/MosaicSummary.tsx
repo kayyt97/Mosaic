@@ -8,6 +8,7 @@ import {
   readingThemes,
   type ReadingSettings,
 } from "../data/reading";
+import type { FluencyResult } from "../data/fluency";
 import { clearKey, loadJson } from "../lib/storage";
 import { useState } from "react";
 
@@ -31,19 +32,26 @@ export function MosaicSummary() {
   const strengths = loadJson<SavedStrengths | null>("strengths", null);
   const studyNotes = loadJson<StudyNote[]>("studyNotes", []);
   const reading = loadJson<ReadingSettings>("reading", defaultReadingSettings);
+  const fluency = loadJson<FluencyResult[]>("fluencyResults", []).filter(
+    (item) => item.mode === "timed",
+  );
 
   const profiles = (strengths?.top ?? []).map((id) => strengthProfiles[id]).filter(Boolean);
   const fontLabel = readingFonts.find((f) => f.id === reading.font)?.label ?? reading.font;
   const themeLabel = readingThemes.find((t) => t.id === reading.theme)?.label ?? reading.theme;
+  const latestFluency = fluency[0] ?? null;
+  const priorFluency = fluency[1] ?? null;
 
   function clearAll() {
     clearKey("strengths");
     clearKey("studyNotes");
     clearKey("reading");
+    clearKey("fluencyResults");
     setTick((n) => n + 1);
   }
 
-  const empty = profiles.length === 0 && studyNotes.length === 0;
+  const empty =
+    profiles.length === 0 && studyNotes.length === 0 && fluency.length === 0;
 
   return (
     <div className="stack">
@@ -61,15 +69,15 @@ export function MosaicSummary() {
       {empty && (
         <section className="panel stack">
           <p style={{ margin: 0 }}>
-            Your mosaic is still blank. Explore strengths, try a study approach, or tune
-            reading settings to start filling it in.
+            Your mosaic is still blank. Explore strengths, try a study approach, tune
+            reading settings, or take a fluency snapshot to start filling it in.
           </p>
           <div className="home-actions" style={{ marginBottom: 0 }}>
             <Link className="btn btn-primary" to="/strengths">
               Strengths explorer
             </Link>
-            <Link className="btn btn-secondary" to="/reading">
-              Reading lab
+            <Link className="btn btn-secondary" to="/fluency">
+              Reading speed
             </Link>
           </div>
         </section>
@@ -113,6 +121,46 @@ export function MosaicSummary() {
               );
             })}
           </ul>
+        </section>
+      )}
+
+      {latestFluency && (
+        <section className="panel stack" aria-labelledby="mosaic-fluency">
+          <h2 id="mosaic-fluency" style={{ margin: 0, fontFamily: "var(--font-display)" }}>
+            Reading fluency snapshots
+          </h2>
+          <div className="tile-mosaic">
+            <article className="tile tile-teal">
+              <h3>{latestFluency.wpm}</h3>
+              <p>Latest WPM</p>
+            </article>
+            <article className="tile tile-mint">
+              <h3>{latestFluency.comprehension}%</h3>
+              <p>
+                Comprehension ({latestFluency.correct}/{latestFluency.total})
+              </p>
+            </article>
+            <article className="tile tile-gold">
+              <h3>{latestFluency.effectiveWpm}</h3>
+              <p>Effective rate</p>
+            </article>
+          </div>
+          {priorFluency && (
+            <p style={{ margin: 0, color: "var(--ink-soft)" }}>
+              Versus your previous timed result: {priorFluency.wpm} WPM,{" "}
+              {priorFluency.comprehension}% comprehension, {priorFluency.effectiveWpm}{" "}
+              effective. Compared with yourself only — no population norms.
+            </p>
+          )}
+          {!priorFluency && (
+            <p style={{ margin: 0, color: "var(--ink-soft)" }}>
+              Take another timed snapshot later to see how your own results change with
+              rest, familiarity, and reading settings.
+            </p>
+          )}
+          <Link className="btn btn-secondary" to="/fluency" style={{ width: "fit-content" }}>
+            Open reading speed
+          </Link>
         </section>
       )}
 
