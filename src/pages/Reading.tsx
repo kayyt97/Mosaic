@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { BackgroundSwatches } from "../components/BackgroundSwatches";
 import { Disclaimer } from "../components/Disclaimer";
 import {
   defaultReadingSettings,
+  normalizeReadingSettings,
   readingFonts,
   readingSample,
-  readingThemes,
+  resolveReadingSurface,
   type ReadingSettings,
 } from "../data/reading";
 import { loadJson, saveJson } from "../lib/storage";
 
 export function Reading() {
   const [settings, setSettings] = useState<ReadingSettings>(() =>
-    loadJson("reading", defaultReadingSettings),
+    normalizeReadingSettings(loadJson("reading", defaultReadingSettings)),
   );
   const [savedFlash, setSavedFlash] = useState(false);
 
@@ -20,13 +22,9 @@ export function Reading() {
     () => readingFonts.find((f) => f.id === settings.font)?.family ?? "serif",
     [settings.font],
   );
-  const theme = useMemo(
-    () => readingThemes.find((t) => t.id === settings.theme) ?? readingThemes[1],
-    [settings.theme],
-  );
+  const surface = useMemo(() => resolveReadingSurface(settings), [settings]);
 
   useEffect(() => {
-    // Load OpenDyslexic only when selected.
     if (settings.font !== "opendyslexic") return;
     const id = "opendyslexic-font";
     if (document.getElementById(id)) return;
@@ -38,12 +36,21 @@ export function Reading() {
     document.head.appendChild(link);
   }, [settings.font]);
 
-  function update<K extends keyof ReadingSettings>(key: K, value: ReadingSettings[K]) {
-    setSettings((prev) => ({ ...prev, [key]: value }));
+  function update(patch: Partial<ReadingSettings>) {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }
+
+  function updateField<K extends keyof ReadingSettings>(
+    key: K,
+    value: ReadingSettings[K],
+  ) {
+    update({ [key]: value } as Partial<ReadingSettings>);
   }
 
   function save() {
-    saveJson("reading", settings);
+    const normalized = normalizeReadingSettings(settings);
+    setSettings(normalized);
+    saveJson("reading", normalized);
     setSavedFlash(true);
     window.setTimeout(() => setSavedFlash(false), 1800);
   }
@@ -58,8 +65,8 @@ export function Reading() {
         <p className="page-kicker">Reading comfort</p>
         <h1>Find a page that feels easy to stay with</h1>
         <p>
-          Adjust type, spacing, width, and theme while you read. Save settings that reduce
-          strain — this is comfort tuning, not a reading assessment.
+          Adjust type, spacing, width, and background colour while you read. Save settings
+          that reduce strain — this is comfort tuning, not a reading assessment.
         </p>
       </header>
 
@@ -77,7 +84,9 @@ export function Reading() {
             <select
               id="font"
               value={settings.font}
-              onChange={(e) => update("font", e.target.value as ReadingSettings["font"])}
+              onChange={(e) =>
+                updateField("font", e.target.value as ReadingSettings["font"])
+              }
             >
               {readingFonts.map((font) => (
                 <option key={font.id} value={font.id}>
@@ -95,7 +104,7 @@ export function Reading() {
               min={16}
               max={28}
               value={settings.size}
-              onChange={(e) => update("size", Number(e.target.value))}
+              onChange={(e) => updateField("size", Number(e.target.value))}
             />
           </div>
 
@@ -108,7 +117,7 @@ export function Reading() {
               max={2.2}
               step={0.05}
               value={settings.lineHeight}
-              onChange={(e) => update("lineHeight", Number(e.target.value))}
+              onChange={(e) => updateField("lineHeight", Number(e.target.value))}
             />
           </div>
 
@@ -123,7 +132,7 @@ export function Reading() {
               max={0.12}
               step={0.01}
               value={settings.letterSpacing}
-              onChange={(e) => update("letterSpacing", Number(e.target.value))}
+              onChange={(e) => updateField("letterSpacing", Number(e.target.value))}
             />
           </div>
 
@@ -138,7 +147,7 @@ export function Reading() {
               max={0.4}
               step={0.05}
               value={settings.wordSpacing}
-              onChange={(e) => update("wordSpacing", Number(e.target.value))}
+              onChange={(e) => updateField("wordSpacing", Number(e.target.value))}
             />
           </div>
 
@@ -150,40 +159,23 @@ export function Reading() {
               min={28}
               max={70}
               value={settings.maxWidth}
-              onChange={(e) => update("maxWidth", Number(e.target.value))}
+              onChange={(e) => updateField("maxWidth", Number(e.target.value))}
             />
           </div>
 
-          <div className="field">
-            <span id="theme-label">Theme</span>
-            <div
-              className="choice-grid"
-              role="radiogroup"
-              aria-labelledby="theme-label"
-              style={{ gridTemplateColumns: "1fr 1fr" }}
-            >
-              {readingThemes.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={settings.theme === item.id}
-                  className={`choice${settings.theme === item.id ? " is-selected" : ""}`}
-                  onClick={() => update("theme", item.id)}
-                  style={{ padding: "0.7rem 0.8rem" }}
-                >
-                  <strong style={{ marginBottom: 0 }}>{item.label}</strong>
-                </button>
-              ))}
-            </div>
-          </div>
+          <BackgroundSwatches
+            settings={settings}
+            onChange={update}
+            labelledBy="reading-bg-label"
+            idPrefix="reading"
+          />
 
           <div className="home-actions" style={{ marginBottom: 0 }}>
             <button type="button" className="btn btn-primary" onClick={save}>
               {savedFlash ? "Saved" : "Save settings"}
             </button>
             <button type="button" className="btn btn-secondary" onClick={reset}>
-              Reset
+              Reset all
             </button>
           </div>
         </section>
@@ -192,8 +184,8 @@ export function Reading() {
           <article
             className="reader-stage"
             style={{
-              background: theme.background,
-              color: theme.color,
+              background: surface.background,
+              color: surface.color,
               fontFamily,
               fontSize: `${settings.size}px`,
               lineHeight: settings.lineHeight,

@@ -17,7 +17,7 @@ export function Home() {
           <p className="home-headline">Piece together how you learn and read best.</p>
           <p className="home-lede">
             Explore cognitive strengths, try study approaches, tune reading settings, and
-            take a personal fluency snapshot — at your pace.
+            take a personal fluency snapshot — then see Mosaic’s estimate on Your mosaic.
           </p>
           <div className="home-actions">
             <Link className="btn btn-primary" to="/strengths">
@@ -49,8 +49,8 @@ export function Home() {
         <Link className="feature-link" to="/reading">
           <h2>Reading comfort</h2>
           <p>
-            Adjust typeface, size, spacing, width, and theme on a live sample and save
-            what feels easy to stay with.
+            Adjust typeface, size, spacing, width, and background colour on a live sample
+            and save what feels easy to stay with.
           </p>
         </Link>
         <Link className="feature-link" to="/fluency">

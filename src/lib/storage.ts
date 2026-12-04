@@ -25,3 +25,11 @@ export function clearKey(key: string): void {
     // ignore
   }
 }
+
+export function hasKey(key: string): boolean {
+  try {
+    return localStorage.getItem(PREFIX + key) != null;
+  } catch {
+    return false;
+  }
+}
