@@ -5,6 +5,7 @@ const links = [
   { to: "/strengths", label: "Strengths" },
   { to: "/study", label: "Study lab" },
   { to: "/reading", label: "Reading" },
+  { to: "/fluency", label: "Speed" },
   { to: "/mosaic", label: "Your mosaic" },
 ];
 

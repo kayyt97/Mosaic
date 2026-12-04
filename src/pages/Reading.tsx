@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Disclaimer } from "../components/Disclaimer";
 import {
   defaultReadingSettings,
@@ -63,6 +64,11 @@ export function Reading() {
       </header>
 
       <Disclaimer compact />
+
+      <p style={{ margin: 0, color: "var(--ink-soft)" }}>
+        When you are ready for a timed fluency snapshot with comprehension questions, open{" "}
+        <Link to="/fluency">Reading speed</Link>.
+      </p>
 
       <div className="split-lab">
         <section className="panel control-grid" aria-label="Reading controls">

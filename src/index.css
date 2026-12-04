@@ -611,7 +611,13 @@ img {
 
 @media (min-width: 800px) {
   .feature-strip {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1100px) {
+  .feature-strip {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 
