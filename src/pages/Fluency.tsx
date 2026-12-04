@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import { BackgroundSwatches } from "../components/BackgroundSwatches";
 import { Disclaimer } from "../components/Disclaimer";
 import {
   countWords,
@@ -12,8 +13,9 @@ import {
 } from "../data/fluency";
 import {
   defaultReadingSettings,
+  normalizeReadingSettings,
   readingFonts,
-  readingThemes,
+  resolveReadingSurface,
   type ReadingSettings,
 } from "../data/reading";
 import { loadJson, saveJson } from "../lib/storage";
@@ -39,7 +41,7 @@ export function Fluency() {
   const [phase, setPhase] = useState<Phase>("setup");
   const [mode, setMode] = useState<"practice" | "timed">("timed");
   const [settings, setSettings] = useState<ReadingSettings>(() =>
-    loadJson("reading", defaultReadingSettings),
+    normalizeReadingSettings(loadJson("reading", defaultReadingSettings)),
   );
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [ttsSpeaking, setTtsSpeaking] = useState(false);
@@ -57,8 +59,7 @@ export function Fluency() {
   const wordCount = useMemo(() => countWords(passage.paragraphs), [passage]);
   const fontFamily =
     readingFonts.find((f) => f.id === settings.font)?.family ?? "serif";
-  const theme =
-    readingThemes.find((t) => t.id === settings.theme) ?? readingThemes[1];
+  const surface = useMemo(() => resolveReadingSurface(settings), [settings]);
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
 
@@ -79,11 +80,15 @@ export function Fluency() {
 
   useEffect(() => () => stopSpeech(), []);
 
-  function updateSetting<K extends keyof ReadingSettings>(
+  function updateSetting(patch: Partial<ReadingSettings>) {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }
+
+  function updateField<K extends keyof ReadingSettings>(
     key: K,
     value: ReadingSettings[K],
   ) {
-    setSettings((prev) => ({ ...prev, [key]: value }));
+    updateSetting({ [key]: value } as Partial<ReadingSettings>);
   }
 
   function beginReady(nextMode: "practice" | "timed") {
@@ -96,7 +101,9 @@ export function Fluency() {
     setResult(null);
     setUsedTts(false);
     setTtsSpeaking(false);
-    saveJson("reading", settings);
+    const normalized = normalizeReadingSettings(settings);
+    setSettings(normalized);
+    saveJson("reading", normalized);
   }
 
   function enterReading() {
@@ -184,8 +191,8 @@ export function Fluency() {
       ? null
       : previousTimed.find((item) => item.id !== result.id) ?? null;
   const readerStyle: CSSProperties = {
-    background: theme.background,
-    color: theme.color,
+    background: surface.background,
+    color: surface.color,
     fontFamily,
     fontSize: `${settings.size}px`,
     lineHeight: settings.lineHeight,
@@ -194,6 +201,11 @@ export function Fluency() {
     maxWidth: `${settings.maxWidth}ch`,
     marginInline: "auto",
     width: "100%",
+  };
+
+  const questionSurfaceStyle: CSSProperties = {
+    background: surface.background,
+    color: surface.color,
   };
 
   return (
@@ -227,7 +239,7 @@ export function Fluency() {
                 id="fluency-font"
                 value={settings.font}
                 onChange={(e) =>
-                  updateSetting("font", e.target.value as ReadingSettings["font"])
+                  updateField("font", e.target.value as ReadingSettings["font"])
                 }
               >
                 {readingFonts.map((font) => (
@@ -246,7 +258,7 @@ export function Fluency() {
                 min={16}
                 max={28}
                 value={settings.size}
-                onChange={(e) => updateSetting("size", Number(e.target.value))}
+                onChange={(e) => updateField("size", Number(e.target.value))}
               />
             </div>
 
@@ -261,7 +273,7 @@ export function Fluency() {
                 max={2.2}
                 step={0.05}
                 value={settings.lineHeight}
-                onChange={(e) => updateSetting("lineHeight", Number(e.target.value))}
+                onChange={(e) => updateField("lineHeight", Number(e.target.value))}
               />
             </div>
 
@@ -276,7 +288,7 @@ export function Fluency() {
                 max={0.12}
                 step={0.01}
                 value={settings.letterSpacing}
-                onChange={(e) => updateSetting("letterSpacing", Number(e.target.value))}
+                onChange={(e) => updateField("letterSpacing", Number(e.target.value))}
               />
             </div>
 
@@ -291,33 +303,16 @@ export function Fluency() {
                 max={0.4}
                 step={0.05}
                 value={settings.wordSpacing}
-                onChange={(e) => updateSetting("wordSpacing", Number(e.target.value))}
+                onChange={(e) => updateField("wordSpacing", Number(e.target.value))}
               />
             </div>
 
-            <div className="field">
-              <span id="fluency-theme-label">Background colour</span>
-              <div
-                className="choice-grid"
-                role="radiogroup"
-                aria-labelledby="fluency-theme-label"
-                style={{ gridTemplateColumns: "1fr 1fr" }}
-              >
-                {readingThemes.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={settings.theme === item.id}
-                    className={`choice${settings.theme === item.id ? " is-selected" : ""}`}
-                    onClick={() => updateSetting("theme", item.id)}
-                    style={{ padding: "0.7rem 0.8rem" }}
-                  >
-                    <strong style={{ marginBottom: 0 }}>{item.label}</strong>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <BackgroundSwatches
+              settings={settings}
+              onChange={updateSetting}
+              labelledBy="fluency-bg-label"
+              idPrefix="fluency"
+            />
 
             <div className="field">
               <label
@@ -508,22 +503,27 @@ export function Fluency() {
       )}
 
       {phase === "questions" && (
-        <section className="panel stack" aria-labelledby="fluency-questions">
+        <section
+          className="surface-panel stack"
+          aria-labelledby="fluency-questions"
+          style={questionSurfaceStyle}
+        >
           <h2 id="fluency-questions" style={{ margin: 0, fontFamily: "var(--font-display)" }}>
             Comprehension check
           </h2>
-          <p style={{ margin: 0, color: "var(--ink-soft)" }}>
+          <p style={{ margin: 0, opacity: 0.85 }}>
             Answer from what you remember. Guessing is fine — this only shapes your
-            private snapshot.
+            private snapshot. Your chosen background stays on for comfort.
           </p>
           {passage.questions.map((question, index) => (
             <fieldset
               key={question.id}
               style={{
-                border: "1.5px solid var(--line)",
+                border: "1.5px solid color-mix(in srgb, currentColor 18%, transparent)",
                 borderRadius: 14,
                 padding: "1rem",
                 margin: 0,
+                background: "color-mix(in srgb, #ffffff 35%, transparent)",
               }}
             >
               <legend style={{ fontWeight: 600, padding: "0 0.35rem" }}>
@@ -541,6 +541,10 @@ export function Fluency() {
                     onClick={() =>
                       setAnswers((prev) => ({ ...prev, [question.id]: optionIndex }))
                     }
+                    style={{
+                      background: "color-mix(in srgb, #ffffff 72%, transparent)",
+                      color: surface.color,
+                    }}
                   >
                     <strong style={{ marginBottom: 0 }}>{option}</strong>
                   </button>
