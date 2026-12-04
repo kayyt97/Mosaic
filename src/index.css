@@ -676,22 +676,6 @@ img {
   color: var(--ink);
 }
 
-.access-gate {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-}
-
-.access-gate-card {
-  width: min(420px, 100%);
-}
-
-.access-gate-card .brand-mark {
-  width: 2.5rem;
-  height: 2.5rem;
-}
-
 .reader-stage p {
   margin: 0 0 1em;
 }
