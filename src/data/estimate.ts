@@ -167,13 +167,21 @@ export function buildAbilityEstimate(input: EstimateInput): AbilityEstimate {
   // 3. Reading comfort
   if (input.readingSaved) {
     const surface = resolveReadingSurface(input.reading);
+    const extras: string[] = [];
+    if (input.reading.overlay !== "none") {
+      extras.push(`a ${input.reading.overlay} overlay`);
+    }
+    if (input.reading.paceWpm > 0) {
+      extras.push(`a guided pace of ${input.reading.paceWpm} WPM`);
+    }
+    const extraText = extras.length > 0 ? `, plus ${extras.join(" and ")}` : "";
     areas.push({
       id: "readingComfort",
       title: "Reading comfort",
       completed: true,
       band: "steady",
       bandLabel: BAND_LABELS.steady,
-      summary: `Saved page setup includes ${surface.label.toLowerCase()} background and ${input.reading.size}px type.`,
+      summary: `Saved page setup includes a ${surface.label.toLowerCase()} background and ${input.reading.size}px type${extraText}.`,
       detail:
         "Comfort settings are preferences you chose — Mosaic does not score one colour as better for everyone.",
       href: "/reading",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { BackgroundSwatches } from "../components/BackgroundSwatches";
 import { Disclaimer } from "../components/Disclaimer";
@@ -18,6 +18,7 @@ import {
   resolveReadingSurface,
   type ReadingSettings,
 } from "../data/reading";
+import { ReadingSurface } from "../components/ReadingSurface";
 import { loadJson, saveJson } from "../lib/storage";
 
 type Phase = "setup" | "ready" | "reading" | "questions" | "results";
@@ -53,12 +54,8 @@ export function Fluency() {
   const [history, setHistory] = useState<FluencyResult[]>(() =>
     loadJson<FluencyResult[]>("fluencyResults", []),
   );
-  const passageRef = useRef<HTMLElement | null>(null);
-
   const passage: FluencyPassage = mode === "practice" ? practicePassage : timedPassage;
   const wordCount = useMemo(() => countWords(passage.paragraphs), [passage]);
-  const fontFamily =
-    readingFonts.find((f) => f.id === settings.font)?.family ?? "serif";
   const surface = useMemo(() => resolveReadingSurface(settings), [settings]);
   const ttsSupported =
     typeof window !== "undefined" && "speechSynthesis" in window;
@@ -190,18 +187,6 @@ export function Fluency() {
     result == null
       ? null
       : previousTimed.find((item) => item.id !== result.id) ?? null;
-  const readerStyle: CSSProperties = {
-    background: surface.background,
-    color: surface.color,
-    fontFamily,
-    fontSize: `${settings.size}px`,
-    lineHeight: settings.lineHeight,
-    letterSpacing: `${settings.letterSpacing}em`,
-    wordSpacing: `${settings.wordSpacing}em`,
-    maxWidth: `${settings.maxWidth}ch`,
-    marginInline: "auto",
-    width: "100%",
-  };
 
   const questionSurfaceStyle: CSSProperties = {
     background: surface.background,
@@ -346,12 +331,13 @@ export function Fluency() {
           </section>
 
           <section className="stack">
-            <article className="reader-stage" style={readerStyle} aria-label="Settings preview">
+            <ReadingSurface settings={settings} label="Settings preview">
               <p style={{ marginTop: 0 }}>
-                Preview how the passage will look. Tune until the words feel comfortable,
-                then choose practice or a timed snapshot.
+                Preview how the passage will look, including yellow, blue, or red pages
+                and any overlay you saved in the reading lab. Tune until the words feel
+                comfortable, then choose practice or a timed snapshot.
               </p>
-            </article>
+            </ReadingSurface>
 
             <div className="choice-grid cols-2">
               <button
@@ -488,17 +474,11 @@ export function Fluency() {
             </p>
           </div>
 
-          <article
-            ref={passageRef}
-            className="reader-stage"
-            style={readerStyle}
-            tabIndex={0}
-            aria-label="Reading passage"
-          >
+          <ReadingSurface settings={settings} label="Reading passage">
             {passage.paragraphs.map((paragraph) => (
               <p key={paragraph.slice(0, 32)}>{paragraph}</p>
             ))}
-          </article>
+          </ReadingSurface>
         </section>
       )}
 

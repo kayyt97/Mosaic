@@ -7,6 +7,7 @@ import {
   defaultReadingSettings,
   normalizeReadingSettings,
   readingFonts,
+  readingOverlays,
   resolveReadingSurface,
 } from "../data/reading";
 import type { FluencyResult } from "../data/fluency";
@@ -282,7 +283,11 @@ export function MosaicSummary() {
         </h2>
         <p style={{ margin: 0, color: "var(--ink-soft)" }}>
           {readingSaved
-            ? `${fontLabel} · ${reading.size}px · line ${reading.lineHeight.toFixed(2)} · ${reading.maxWidth}ch · ${backgroundLabel}`
+            ? `${fontLabel} · ${reading.size}px · line ${reading.lineHeight.toFixed(2)} · ${reading.maxWidth}ch · ${backgroundLabel}${
+                reading.overlay === "none"
+                  ? ""
+                  : ` · ${readingOverlays.find((item) => item.id === reading.overlay)?.label ?? reading.overlay} overlay`
+              }${reading.paceWpm > 0 ? ` · guided ${reading.paceWpm} WPM` : ""}`
             : "No saved reading settings yet — defaults are shown in the reading lab until you save."}
         </p>
         <Link className="btn btn-secondary" to="/reading" style={{ width: "fit-content" }}>

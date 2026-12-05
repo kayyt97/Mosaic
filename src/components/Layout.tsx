@@ -6,7 +6,7 @@ const links = [
   { to: "/study", label: "Study lab" },
   { to: "/reading", label: "Reading" },
   { to: "/fluency", label: "Speed" },
-  { to: "/mosaic", label: "Your mosaic" },
+  { to: "/mosaic", label: "Estimate" },
 ];
 
 export function Layout() {
