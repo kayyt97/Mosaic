@@ -1,70 +1,50 @@
 import { Link } from "react-router-dom";
-import { buildAbilityEstimate, type AbilityBandId } from "../data/estimate";
-import type { FluencyResult } from "../data/fluency";
-import { defaultReadingSettings, normalizeReadingSettings } from "../data/reading";
-import type { StrengthDimension } from "../data/strengths";
-import { hasKey, loadJson } from "../lib/storage";
-
-const BAND_TILE: Record<AbilityBandId, string> = {
-  not_enough: "tile-lilac",
-  emerging: "tile-coral",
-  developing: "tile-gold",
-  steady: "tile-mint",
-  strong_lean: "tile-teal",
-};
-
-type SavedStrengths = {
-  top: StrengthDimension[];
-  completedAt: string;
-};
-
-type StudyNote = {
-  approachId: string;
-  comfort: number;
-  usefulness: number;
-  note: string;
-  at: string;
-};
+import {
+  rankedMeasuredCategories,
+  type MeasuredAbilityResult,
+} from "../data/abilities";
+import { loadJson } from "../lib/storage";
 
 export function EstimatePreview() {
-  const strengths = loadJson<SavedStrengths | null>("strengths", null);
-  const studyNotes = loadJson<StudyNote[]>("studyNotes", []);
-  const readingSaved = hasKey("reading");
-  const reading = normalizeReadingSettings(loadJson("reading", defaultReadingSettings));
-  const fluency = loadJson<FluencyResult[]>("fluencyResults", []).filter(
-    (item) => item.mode === "timed",
-  );
-  const estimate = buildAbilityEstimate({
-    strengths,
-    studyNotes,
-    readingSaved,
-    reading,
-    fluency,
-  });
+  const measured = loadJson<MeasuredAbilityResult | null>("measuredAbilities", null);
+  const ranked = measured ? rankedMeasuredCategories(measured).slice(0, 3) : [];
 
   return (
     <section className="estimate-hero panel stack" aria-labelledby="home-estimate">
       <p className="page-kicker" style={{ marginBottom: 0 }}>
-        Ability estimate
+        Measured ability results
       </p>
       <h2 id="home-estimate" className="estimate-title">
-        {estimate.overallReady ? estimate.overallLabel : "Guidance, not an IQ score"}
+        {measured ? measured.overallLabel : "Take the assessment for ranked scores"}
       </h2>
-      <p className="estimate-lede">{estimate.overallSummary}</p>
-      <div className="estimate-pills" aria-label="Area estimates">
-        {estimate.areas.map((area) => (
-          <Link key={area.id} className="estimate-pill" to={area.href}>
-            <span>{area.title}</span>
-            <span className={`band-pill ${BAND_TILE[area.band]}`}>{area.bandLabel}</span>
-          </Link>
-        ))}
-      </div>
+      <p className="estimate-lede">
+        {measured
+          ? `Informal overall band with cautious IQ range about ${measured.iqLow}–${measured.iqHigh}. Categories are ranked from strongest to weakest — not a clinical IQ test.`
+          : "Mosaic ranks verbal, visual/spatial, logical, working memory, processing speed, and quantitative scores from a short measured sample. Preferences stay separate."}
+      </p>
+      {ranked.length > 0 && (
+        <div className="rank-list">
+          {ranked.map((cat, index) => (
+            <div key={cat.id} className="rank-row">
+              <div className="rank-row-top">
+                <strong>
+                  #{index + 1} {cat.title}
+                </strong>
+                <span>{cat.percent}%</span>
+              </div>
+              <div className="score-bar" aria-hidden="true">
+                <span style={{ width: `${cat.percent}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="home-actions" style={{ marginBottom: 0 }}>
-        <Link className="btn btn-primary" to="/mosaic">
-          Open full estimate
+        <Link className="btn btn-primary" to={measured ? "/mosaic" : "/abilities"}>
+          {measured ? "Open full results" : "Start ability assessment"}
         </Link>
-        <Link className="btn btn-secondary" to="/reading">
-          Try reading support
+        <Link className="btn btn-secondary" to="/mosaic">
+          Results page
         </Link>
       </div>
     </section>

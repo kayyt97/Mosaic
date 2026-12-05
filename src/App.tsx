@@ -5,6 +5,7 @@ import { Strengths } from "./pages/Strengths";
 import { Study } from "./pages/Study";
 import { Reading } from "./pages/Reading";
 import { Fluency } from "./pages/Fluency";
+import { Abilities } from "./pages/Abilities";
 import { MosaicSummary } from "./pages/MosaicSummary";
 
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
           <Route path="study" element={<Study />} />
           <Route path="reading" element={<Reading />} />
           <Route path="fluency" element={<Fluency />} />
+          <Route path="abilities" element={<Abilities />} />
           <Route path="mosaic" element={<MosaicSummary />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

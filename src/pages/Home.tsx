@@ -15,18 +15,18 @@ export function Home() {
           <h1 id="mosaic-brand" className="home-brand">
             Mosaic
           </h1>
-          <p className="home-headline">See how you learn, then try a page that is easier to read.</p>
+          <p className="home-headline">See ranked abilities, then tune how you read.</p>
           <p className="home-lede">
-            Mosaic estimates abilities across learning, study, and reading, and explains
-            how stronger areas can support harder ones. Results are guidance — not an IQ
-            score or a diagnosis.
+            Mosaic measures a short sample across reasoning categories, shows an overall
+            ability band with a cautious IQ range, and keeps learning preferences separate.
+            Informal guidance — not a clinical IQ test or diagnosis.
           </p>
           <div className="home-actions">
-            <Link className="btn btn-primary" to="/mosaic">
-              See ability estimate
+            <Link className="btn btn-primary" to="/abilities">
+              Take ability assessment
             </Link>
-            <Link className="btn btn-secondary" to="/reading">
-              Try reading support
+            <Link className="btn btn-secondary" to="/mosaic">
+              Open results
             </Link>
           </div>
           <Disclaimer compact />
@@ -36,6 +36,13 @@ export function Home() {
       <EstimatePreview />
 
       <section className="feature-strip" aria-label="Ways to explore">
+        <Link className="feature-link" to="/abilities">
+          <h2>Ability assessment</h2>
+          <p>
+            Short measured items across six categories, ranked strongest to weakest, with
+            an informal overall band.
+          </p>
+        </Link>
         <Link className="feature-link" to="/strengths">
           <h2>Strengths explorer</h2>
           <p>
