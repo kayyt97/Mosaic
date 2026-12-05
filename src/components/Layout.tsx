@@ -2,11 +2,12 @@ import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 
 const links = [
+  { to: "/abilities", label: "Abilities" },
   { to: "/strengths", label: "Strengths" },
   { to: "/study", label: "Study lab" },
   { to: "/reading", label: "Reading" },
   { to: "/fluency", label: "Speed" },
-  { to: "/mosaic", label: "Estimate" },
+  { to: "/mosaic", label: "Results" },
 ];
 
 export function Layout() {
