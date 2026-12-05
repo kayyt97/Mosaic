@@ -142,6 +142,9 @@ export function Strengths() {
               ))}
             </ul>
             <div className="home-actions" style={{ marginBottom: 0 }}>
+              <Link className="btn btn-primary" to="/mosaic">
+                See ability estimate
+              </Link>
               <Link className="btn btn-accent" to="/study">
                 Try a study approach
               </Link>

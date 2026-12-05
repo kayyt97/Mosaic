@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Disclaimer } from "../components/Disclaimer";
 import { recallSample, studyApproaches, type StudyApproach } from "../data/study";
 import { loadJson, saveJson } from "../lib/storage";
@@ -277,6 +278,9 @@ export function Study() {
 
           {phase === "done" && (
             <div className="home-actions" style={{ marginBottom: 0 }}>
+              <Link className="btn btn-primary" to="/mosaic">
+                See ability estimate
+              </Link>
               <button type="button" className="btn btn-accent" onClick={reset}>
                 Try another approach
               </button>

@@ -6,7 +6,10 @@ export type ReadingBackgroundId =
   | "paleBlue"
   | "paleGreen"
   | "grey"
+  | "red"
   | "custom";
+
+export type ReadingOverlayId = "none" | "yellow" | "blue" | "red";
 
 /** @deprecated Legacy theme ids kept for migrating saved settings. */
 type LegacyThemeId = "day" | "paper" | "dusk" | "night" | "contrast";
@@ -20,6 +23,10 @@ export type ReadingSettings = {
   maxWidth: number;
   backgroundId: ReadingBackgroundId;
   customBackground: string;
+  /** Coloured film over the page so a background and an overlay can be compared. */
+  overlay: ReadingOverlayId;
+  /** Guided highlight speed. 0 means the guide is off. */
+  paceWpm: number;
   /** Legacy field; normalised away on load. */
   theme?: LegacyThemeId | ReadingBackgroundId;
 };
@@ -36,6 +43,8 @@ export const defaultReadingSettings: ReadingSettings = {
   maxWidth: 42,
   backgroundId: DEFAULT_BACKGROUND_ID,
   customBackground: DEFAULT_CUSTOM_BACKGROUND,
+  overlay: "none",
+  paceWpm: 0,
 };
 
 export const readingFonts: {
@@ -66,6 +75,27 @@ export const readingBackgrounds: {
   sample: string;
 }[] = [
   {
+    id: "paleYellow",
+    label: "Yellow",
+    background: "#ffe34d",
+    color: "#3b2f0b",
+    sample: "Yellow page — try this first.",
+  },
+  {
+    id: "paleBlue",
+    label: "Blue",
+    background: "#8ec5ff",
+    color: "#0c2744",
+    sample: "Blue page — compare with yellow.",
+  },
+  {
+    id: "red",
+    label: "Red",
+    background: "#ff8f8f",
+    color: "#4a1010",
+    sample: "Red page — compare all three.",
+  },
+  {
     id: "white",
     label: "White",
     background: "#ffffff",
@@ -80,24 +110,10 @@ export const readingBackgrounds: {
     sample: "The quick brown fox jumps.",
   },
   {
-    id: "paleYellow",
-    label: "Pale yellow",
-    background: "#fff7c2",
-    color: "#3b2f0b",
-    sample: "The quick brown fox jumps.",
-  },
-  {
     id: "palePink",
     label: "Pale pink",
     background: "#ffe4e8",
     color: "#4a1520",
-    sample: "The quick brown fox jumps.",
-  },
-  {
-    id: "paleBlue",
-    label: "Pale blue",
-    background: "#dff0ff",
-    color: "#0f2740",
     sample: "The quick brown fox jumps.",
   },
   {
@@ -113,6 +129,62 @@ export const readingBackgrounds: {
     background: "#d9dde3",
     color: "#1a1f26",
     sample: "The quick brown fox jumps.",
+  },
+];
+
+/** Yellow, blue, and red are the colours people are asked to compare. */
+export const compareBackgroundIds = ["paleYellow", "paleBlue", "red"] as const;
+
+export const readingOverlays: {
+  id: Exclude<ReadingOverlayId, "none">;
+  label: string;
+  tint: string;
+  swatch: string;
+}[] = [
+  { id: "yellow", label: "Yellow", tint: "rgba(255, 196, 0, 0.5)", swatch: "#ffc400" },
+  { id: "blue", label: "Blue", tint: "rgba(20, 100, 255, 0.4)", swatch: "#3d7dff" },
+  { id: "red", label: "Red", tint: "rgba(220, 30, 45, 0.38)", swatch: "#e23b45" },
+];
+
+export const supportPresets: {
+  id: "dyslexia" | "adhd";
+  title: string;
+  blurb: string;
+  patch: Partial<ReadingSettings>;
+}[] = [
+  {
+    id: "dyslexia",
+    title: "Dyslexia-friendly start",
+    blurb:
+      "OpenDyslexic, larger type, wider spacing, and a yellow page. A starting point to try — not a diagnosis.",
+    patch: {
+      font: "opendyslexic",
+      size: 22,
+      lineHeight: 1.9,
+      letterSpacing: 0.06,
+      wordSpacing: 0.2,
+      maxWidth: 40,
+      backgroundId: "paleYellow",
+      overlay: "none",
+      paceWpm: 110,
+    },
+  },
+  {
+    id: "adhd",
+    title: "ADHD focus start",
+    blurb:
+      "Clear type, a shorter line, extra spacing, a blue page, and a guided pace so one word is in focus.",
+    patch: {
+      font: "lexend",
+      size: 20,
+      lineHeight: 1.85,
+      letterSpacing: 0.02,
+      wordSpacing: 0.12,
+      maxWidth: 34,
+      backgroundId: "paleBlue",
+      overlay: "none",
+      paceWpm: 150,
+    },
   },
 ];
 
@@ -136,8 +208,18 @@ function isBackgroundId(value: unknown): value is ReadingBackgroundId {
     value === "paleBlue" ||
     value === "paleGreen" ||
     value === "grey" ||
+    value === "red" ||
     value === "custom"
   );
+}
+
+function isOverlayId(value: unknown): value is ReadingOverlayId {
+  return value === "none" || value === "yellow" || value === "blue" || value === "red";
+}
+
+export function overlayTint(id: ReadingOverlayId): string | null {
+  if (id === "none") return null;
+  return readingOverlays.find((item) => item.id === id)?.tint ?? null;
 }
 
 export function contrastTextFor(backgroundHex: string): string {
@@ -199,6 +281,11 @@ export function normalizeReadingSettings(raw: unknown): ReadingSettings {
       ? input.customBackground
       : DEFAULT_CUSTOM_BACKGROUND;
 
+  const paceWpm =
+    typeof input.paceWpm === "number" && input.paceWpm >= 40 && input.paceWpm <= 400
+      ? Math.round(input.paceWpm)
+      : 0;
+
   return {
     font: input.font ?? base.font,
     size: typeof input.size === "number" ? input.size : base.size,
@@ -213,6 +300,8 @@ export function normalizeReadingSettings(raw: unknown): ReadingSettings {
     maxWidth: typeof input.maxWidth === "number" ? input.maxWidth : base.maxWidth,
     backgroundId,
     customBackground,
+    overlay: isOverlayId(input.overlay) ? input.overlay : "none",
+    paceWpm,
   };
 }
 
@@ -221,6 +310,6 @@ export const readingSample = {
   paragraphs: [
     "Reading comfort is personal. Some people prefer wider letter spacing; others want a narrower column so the eyes travel a shorter path. There is no single correct setting — only what feels sustainable for you.",
     "Try changing the typeface, size, and background while you read this paragraph. Notice whether your shoulders soften, whether you lose your place less often, and whether the words feel easier to track.",
-    "Mosaic does not diagnose reading differences. It offers a calm place to experiment and save preferences that help you stay with a text longer. No colour is best for everyone — compare and choose what feels comfortable.",
+    "Mosaic does not diagnose reading differences, ADHD, or dyslexia. Compare the yellow, blue, and red pages, then keep the spacing, type, and pace that help you stay with the words.",
   ],
 };

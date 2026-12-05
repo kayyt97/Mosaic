@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Disclaimer } from "../components/Disclaimer";
+import { EstimatePreview } from "../components/EstimatePreview";
 
 export function Home() {
   return (
@@ -14,22 +15,25 @@ export function Home() {
           <h1 id="mosaic-brand" className="home-brand">
             Mosaic
           </h1>
-          <p className="home-headline">Piece together how you learn and read best.</p>
+          <p className="home-headline">See how you learn, then try a page that is easier to read.</p>
           <p className="home-lede">
-            Explore cognitive strengths, try study approaches, tune reading settings, and
-            take a personal fluency snapshot — then see Mosaic’s estimate on Your mosaic.
+            Mosaic estimates abilities across learning, study, and reading, and explains
+            how stronger areas can support harder ones. Results are guidance — not an IQ
+            score or a diagnosis.
           </p>
           <div className="home-actions">
-            <Link className="btn btn-primary" to="/strengths">
-              Start exploring
+            <Link className="btn btn-primary" to="/mosaic">
+              See ability estimate
             </Link>
             <Link className="btn btn-secondary" to="/reading">
-              Open reading lab
+              Try reading support
             </Link>
           </div>
           <Disclaimer compact />
         </div>
       </section>
+
+      <EstimatePreview />
 
       <section className="feature-strip" aria-label="Ways to explore">
         <Link className="feature-link" to="/strengths">
@@ -47,10 +51,10 @@ export function Home() {
           </p>
         </Link>
         <Link className="feature-link" to="/reading">
-          <h2>Reading comfort</h2>
+          <h2>Reading support</h2>
           <p>
-            Adjust typeface, size, spacing, width, and background colour on a live sample
-            and save what feels easy to stay with.
+            Compare yellow, blue, and red pages, try dyslexia and ADHD starting presets,
+            and adjust font, spacing, and reading speed on a live sample.
           </p>
         </Link>
         <Link className="feature-link" to="/fluency">
